@@ -25,6 +25,7 @@ class _SettingsPageState extends State<SettingsPage> {
   final theme = AppTheme.instance;
   final nameCtrl = TextEditingController();
   static const timeouts = {15: '15 dtk', 30: '30 dtk', 60: '1 mnt', 300: '5 mnt', 0: 'Tidak pernah'};
+  static const clockStyles = {0: 'Klasik', 1: 'Mata', 2: 'Kubus', 3: 'Kedip'};
 
   void _changed() => setState(() {});
 
@@ -166,6 +167,14 @@ class _SettingsPageState extends State<SettingsPage> {
                   value: s.screenTimeoutS,
                   onChanged: (v) => _set(() => pSettingsSet(screenTimeoutS: v)),
                 )),
+            if (s.clockStyle != null)                    // Lokana OS 0.8+
+              Field('Gaya jam',
+                  help: 'Lokana langsung membuka Jam supaya gayanya terlihat. Tap di Jam = detik.',
+                  child: Choices<int>(
+                    options: clockStyles,
+                    value: s.clockStyle,
+                    onChanged: (v) => _set(() => pSettingsSet(clockStyle: v)),
+                  )),
             const SizedBox(height: Gap.s),
             const Divider(),
             SwitchListTile(

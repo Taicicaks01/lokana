@@ -25,6 +25,13 @@ versi firmware dan aplikasi berjalan bersama (`0.MINOR.PATCH`). Detail protokol 
   (koma bawaan) di jendela pengaturan; `layout.py` dipakai bersama pengirim & pratinjau. Ke Lokana 0.7 tetap
   tampilan lama, dengan catatan di jendela. `oled_preview.py --compare`: 6/6 sama persis di unit 1.
 
+### Gaya jam dari aplikasi & Desktop (v0.8, langkah 4b)
+- Aplikasi: Pengaturan → Lokana → **Gaya jam** (Klasik/Mata/Kubus/Kedip), hanya tampil bila Lokana mengirim key
+  `0x0A` di REPORT (Lokana OS 0.8+). Uji byte di `proto_test.dart`.
+- Lokana Desktop: kotak **Lokana** → **Gaya jam** di jendela pengaturan; membaca REPORT saat tersambung dan setiap
+  REPORT tanpa diminta (gaya diganti dari menu Lokana/HP), mengirim SET lewat pekerja (satu port, `LokanaUsb.lock`).
+- `test_v08_clock`: + SET gaya baru membuka Jam sendiri (22 uji).
+
 ### Gaya jam animasi (v0.8, langkah 4a: firmware)
 - Modul Jam punya 4 gaya: **Klasik** (bawaan), **Mata** (mata Lokana melirik mengikuti detik dan menjemput angka
   baru), **Kubus** (angka dari kubus yang jatuh dan menumpuk), **Kedip** (angka berkedip seperti mata). Orisinal,

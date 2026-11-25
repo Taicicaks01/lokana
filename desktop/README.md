@@ -74,6 +74,12 @@ treble di kanan, ±25 kali per detik. Hening ±10 detik → Lokana kembali ke Mo
 - Beban: ±9% satu core CPU selama musik (FFT Python murni, tanpa pustaka tambahan); saat hening hampir nol.
 - Butuh **Lokana OS 0.8**. Ke Lokana 0.7 tidak ada yang dikirim; kotak Visualizer memberi tahu.
 
+### Gaya jam Lokana (sejak 0.8)
+
+Kotak **Lokana** di jendela pengaturan: **Gaya jam** Klasik / Mata / Kubus / Kedip. Disimpan di Lokana (sama dengan
+menu Lokana dan aplikasi HP), dan Lokana langsung membuka Jam supaya gayanya terlihat. Pilihan ikut berubah kalau gaya
+diganti dari Lokana atau HP. Butuh Lokana OS 0.8 tersambung; selain itu pilihan nonaktif dengan keterangan.
+
 ### Suhu CPU
 
 **Bawaan (sejak 0.8)**: Lokana Desktop membaca zona termal ACPI dari penghitung kinerja Windows

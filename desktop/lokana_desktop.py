@@ -132,6 +132,7 @@ class Worker(threading.Thread):
         self.legacy = False       # Lokana tersambung tapi belum 0.8 (tanpa STATS_LAYOUT): pratinjau gaya lama
         self.link_ok = False      # Lokana terkonfirmasi (bukan port lain yang sedang dicoba saat mencari)
         self.audio = None         # AudioWorker (visualizer), diisi pemanggil
+        self.pending_settings = {}   # SETTINGS yang menunggu dikirim (dari jendela pengaturan), mis. clock_style
 
     def _set(self, status):
         if status != self.status:
@@ -156,6 +157,10 @@ class Worker(threading.Thread):
         self.legacy = not self.usb.supports_layout()
         if self.legacy:
             log("Lokana OS di perangkat ini belum 0.8: label sendiri & dua metrik per baris belum tampil")
+        try:
+            self.usb.read_settings()                     # gaya jam dll. (jendela pengaturan)
+        except Exception as e:
+            log(f"pengaturan Lokana tidak terbaca: {e.__class__.__name__}")
         self._set(f"Tersambung: {self.usb.info.get('device_name')} ({self.usb.port})")
         self.link_ok = True
         return True
@@ -181,6 +186,10 @@ class Worker(threading.Thread):
                     if time.time() - synced_at > 3600:       # jam Lokana ikut PC, ulang tiap jam
                         self.usb.sync_time()
                         synced_at = time.time()
+                    if self.pending_settings:
+                        items, self.pending_settings = self.pending_settings, {}
+                        self.usb.set_settings(**items)
+                        log(f"pengaturan Lokana diubah: {items}")
                     if not self.paused:
                         _ids, metrics, texts, rows = self.layout
                         self.usb.send_stats(metrics, texts, rows)

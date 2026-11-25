@@ -173,6 +173,10 @@ void main() {
     expect(hex(pSettingsSet(leaveAlert: true)), '01 09 01 01');
     expect(LokanaSettings.parse(bytes('02 08 01 01 09 01 00')).leaveAlert, isFalse);
     expect(LokanaSettings.parse(bytes('02 08 01 01')).leaveAlert, isNull);
+    // 0.8: gaya jam (byte sama dengan lokana_link.py p_settings_set(clock_style=2))
+    expect(hex(pSettingsSet(clockStyle: 2)), '01 0a 01 02');
+    expect(LokanaSettings.parse(bytes('02 09 01 01 0a 01 03')).clockStyle, 3);
+    expect(LokanaSettings.parse(bytes('02 09 01 01')).clockStyle, isNull);
   });
 
   // Byte sama dengan lokana_link.py (struct.pack("<BI", 0, size) + sha + s(versi)) yang diuji ke firmware 0.5.5

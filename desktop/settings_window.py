@@ -22,6 +22,7 @@ SEPS = [("Koma (1,25)", ","), ("Titik (1.25)", ".")]
 VIZ_STYLES = ["Batang", "Cermin"]
 VIZ_BANDS = [32, 16]
 VIZ_MS = 50             # pratinjau visualizer ±20 fps
+CLOCK_STYLES = ["Klasik", "Mata", "Kubus", "Kedip"]   # SETTINGS clock_style (Lokana OS 0.8)
 
 
 class SettingsWindow:
@@ -117,6 +118,17 @@ class SettingsWindow:
             w.bind("<<ComboboxSelected>>", lambda _e: self._viz_changed())
         self.viz_status = ttk.Label(vf, text="", foreground="#6b6170")
         self.viz_status.grid(row=2, column=0, columnspan=4, sticky="w", pady=(6, 0))
+
+        # Pengaturan Lokana sendiri (disimpan di Lokana, sama dengan menu Lokana & aplikasi HP)
+        lf = ttk.LabelFrame(left, text=" Lokana ", padding=(10, 6))
+        lf.pack(fill="x", pady=(10, 0))
+        ttk.Label(lf, text="Gaya jam").grid(row=0, column=0, sticky="w")
+        self.clock = ttk.Combobox(lf, state="disabled", width=9, values=CLOCK_STYLES)
+        self.clock.grid(row=0, column=1, sticky="w", padx=(6, 12))
+        self.clock.bind("<<ComboboxSelected>>", lambda _e: self._clock_changed())
+        self.clock_note = ttk.Label(lf, text="", foreground="#6b6170")
+        self.clock_note.grid(row=0, column=2, sticky="w")
+        self._clock_shown = None
 
         right = ttk.Frame(self.win)
         right.grid(row=1, column=1, sticky="n", **pad)
@@ -291,6 +303,30 @@ class SettingsWindow:
         self.save()
         self._render()
 
+    def _clock_changed(self):
+        v = self.clock.current()
+        if v >= 0:
+            self._clock_shown = v
+            self.worker.pending_settings["clock_style"] = v     # dikirim pekerja (port dipegang thread lain)
+            self.worker.kick.set()
+
+    def _sync_clock(self):
+        """Pilihan Gaya jam mengikuti REPORT terakhir (juga saat diganti dari menu Lokana / aplikasi HP)."""
+        usb = getattr(self.worker, "usb", None)
+        cs = (getattr(usb, "settings", None) or {}).get("clock_style") if self.worker.link_ok else None
+        if cs is None:
+            self.clock.config(state="disabled")
+            self.clock.set("")
+            self._clock_shown = None
+            self.clock_note.config(text="Perlu Lokana OS 0.8 tersambung" if self.worker.link_ok
+                                   else "Sambungkan Lokana")
+            return
+        self.clock.config(state="readonly")
+        self.clock_note.config(text="Disimpan di Lokana; Lokana membuka Jam saat diganti")
+        if "clock_style" not in self.worker.pending_settings and cs != self._clock_shown and 0 <= cs < len(CLOCK_STYLES):
+            self.clock.current(cs)
+            self._clock_shown = cs
+
     def _interval_changed(self):
         try:
             v = max(1, min(10, int(self.interval.get())))
@@ -370,6 +406,7 @@ class SettingsWindow:
             self.page = (self.page + 1) % self._pages()
             self.page_at = time.monotonic()
         self._render()
+        self._sync_clock()
         a = self._audio()
         if a:
             note = a.status

@@ -39,6 +39,7 @@ class LokanaUsb:
         self._buf = bytearray()
         self._others = {}               # port -> waktu terakhir dicoba (bukan Lokana)
         self.lock = threading.RLock()    # pekerja sensor & pekerja audio memakai port yang sama
+        self.settings = {}               # REPORT SETTINGS terakhir dari Lokana (lokana_link.parse_settings)
 
     # ---------- frame ----------
     def _send(self, type_, payload, seq=0):
@@ -140,6 +141,24 @@ class LokanaUsb:
         caps = (self.info or {}).get("caps", 0)
         return bool(caps >> L.CAPS.index("AUDIO_VIS") & 1)
 
+    def _take_settings(self, frames):
+        for type_, _seq, p in frames:
+            if type_ == L.T["SETTINGS"] and p and p[0] == 2:       # REPORT (juga saat diubah dari menu Lokana)
+                self.settings = L.parse_settings(p)
+
+    def read_settings(self):
+        """Minta REPORT pengaturan (GET). Hasil di self.settings; key clock_style hanya ada di Lokana OS 0.8+."""
+        with self.lock:
+            self._send(L.T["SETTINGS"], L.p_settings_get())
+            self._take_settings(self._read_frames(1.0))
+        return self.settings
+
+    def set_settings(self, **items):
+        """SETTINGS SET (mis. clock_style=2); Lokana membalas REPORT yang memperbarui self.settings."""
+        with self.lock:
+            self._send(L.T["SETTINGS"], L.p_settings_set(**items))
+            self._take_settings(self._read_frames(0.5))
+
     def close(self):
         with self.lock:
             if self.ser:
@@ -159,7 +178,7 @@ class LokanaUsb:
         texts/rows (0.8) selalu boleh dikirim: Lokana OS 0.7 mengabaikan byte di belakang daftar metrik."""
         with self.lock:
             self._send(L.T["PC_STATS"], L.p_pcstats(metrics, texts, rows))
-            self._read_frames(0)
+            self._take_settings(self._read_frames(0))
 
     def send_audio(self, bands, style):
         """AUDIO_BANDS tanpa ACK (±25x/dtk). Data masuk dibuang oleh send_stats tiap 2 dtk."""

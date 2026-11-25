@@ -1404,6 +1404,13 @@ def test_v08_clock(lk, expect):
             expect("Kedip: setelah animasi kembali utuh (diam)", stable, True)
     lk.request(T["HELLO"], p_hello("lokana_link.py test"))   # console memutus pesan tanpa diminta
 
+    # SET yang mengubah gaya membuka Jam sendiri (dari wajah; gaya terakhir di atas = Kedip)
+    lk.request(T["GOTO"], s("lokana"))
+    time.sleep(0.8)
+    setstyle(2)
+    time.sleep(1.8)
+    expect("SET gaya baru membuka Jam sendiri (Kubus)", runs4(_bits(_capture(lk))), True)
+
     # Nilai salah ditolak; key lain di pesan yang sama tetap berlaku
     setstyle(0)
     bri = orig.get("brightness", 1)

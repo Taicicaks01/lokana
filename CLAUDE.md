@@ -444,7 +444,10 @@ jadi uji BUTTON butuh sentuhan sungguhan (`test --touch`), bukan perintah `tap`.
        (setelah Layar mati), `clock_module` per gaya (`DIGIT_COLS` = glcdfont BSD → Kedip diam = Klasik persis),
        console `jam gaya <n>` / `jam anim`. `test_v08_clock` 21/21. Jebakan uji: setelah perintah console, balasan
        SCREEN berhenti sampai HELLO (§3.2) → kirim HELLO sesudah `jam anim`; SET gaya yang sama tidak membuka Jam.
-     - 4b aplikasi (Pengaturan → Gaya jam, tampil hanya jika REPORT berisi 0x0A) + Desktop (pilihan Gaya jam).
+     - ✅ 4b aplikasi + Desktop (2026-11-26): aplikasi `pSettingsSet(clockStyle:)`, `LokanaSettings.clockStyle` (null =
+       firmware < 0.8 → pilihan disembunyikan), `Choices` di Pengaturan → Lokana. Desktop: `LokanaUsb.read_settings/
+       set_settings/settings` (REPORT tanpa diminta ikut dibaca di `send_stats`), `worker.pending_settings` dikirim
+       pekerja, kotak **Lokana** → Gaya jam. `test_v08_clock` 22/22 (+ SET membuka Jam sendiri).
   5. **Redup otomatis malam**: jadwal (mis. 22.00–06.00) → kecerahan Redup/kontras minimum, opsional layar mati saat
      mode meja; atur dari aplikasi (dan Desktop). Pakai waktu dari sinkron jam yang sudah ada.
 - **v0.7 ✅ Lokana Desktop / Monitor PC — dirilis v0.7.0 (2026-11-25).** Keputusan Wayan: **Python + system tray** (lanjut dari
