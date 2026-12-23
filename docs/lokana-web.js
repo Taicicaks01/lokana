@@ -24,7 +24,7 @@
   const ui = {
     state: $('#connection-state'), label: $('#connection-label'), connect: $('#connect-button'),
     disconnect: $('#disconnect-button'), title: $('#device-title'), summary: $('#device-summary'),
-    meta: $('#device-meta'), log: $('#log'), toast: $('#toast'),
+    meta: $('#device-meta'), log: $('#log'), toast: $('#toast'), iosHelp: $('#ios-help'),
   };
 
   let device = null;
@@ -67,8 +67,39 @@
   function setStatus(message, ready = false, busy = false) {
     ui.label.textContent = message;
     ui.state.classList.toggle('ready', ready);
-    ui.connect.disabled = ready || busy || !navigator.bluetooth;
+    ui.connect.disabled = ready || busy || !hasWebBluetooth();
     ui.disconnect.disabled = !ready;
+  }
+
+  function hasWebBluetooth() {
+    return !!navigator.bluetooth && typeof navigator.bluetooth.requestDevice === 'function';
+  }
+
+  function isAppleMobile() {
+    const userAgent = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(userAgent) ||
+      (userAgent.includes('Macintosh') && navigator.maxTouchPoints > 1);
+  }
+
+  function connectionErrorMessage(error) {
+    switch (error?.name) {
+      case 'AbortError':
+        return 'Permintaan Bluetooth dibatalkan. Tekan Sambungkan untuk mencoba lagi.';
+      case 'NotFoundError':
+        return 'Lokana tidak dipilih atau tidak ditemukan. Pastikan Lokana menyala dan tidak tersambung ke perangkat lain.';
+      case 'NotAllowedError':
+        return 'Akses Bluetooth ditolak atau dibatalkan. Izinkan akses di Bluefy lalu coba lagi.';
+      case 'SecurityError':
+        return 'Browser memblokir Bluetooth. Buka halaman HTTPS langsung di Bluefy.';
+      case 'NotSupportedError':
+        return 'Browser ini tidak mendukung Web Bluetooth untuk Lokana. Gunakan Bluefy di iPhone.';
+      case 'InvalidStateError':
+        return 'Bluetooth belum siap. Pastikan Bluetooth iPhone aktif, lalu coba lagi.';
+      case 'NetworkError':
+        return 'Koneksi BLE gagal. Pastikan Lokana dekat dan tidak sedang tersambung ke aplikasi lain.';
+      default:
+        return error?.message || 'Terjadi kesalahan Bluetooth yang tidak diketahui.';
+    }
   }
 
   function readU16(bytes, offset) {
@@ -499,14 +530,19 @@
   }
 
   async function connect() {
-    if (!navigator.bluetooth) {
-      toast('Web Bluetooth tidak tersedia di browser ini.');
+    if (!hasWebBluetooth()) {
+      toast(isAppleMobile()
+        ? 'Buka halaman ini di Bluefy untuk menggunakan Bluetooth di iPhone.'
+        : 'Web Bluetooth tidak tersedia di browser ini.');
       return;
     }
     ui.connect.disabled = true;
     setStatus('Pilih Lokana dari daftar…', false, true);
     try {
-      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.service] }] });
+      device = await navigator.bluetooth.requestDevice({
+        filters: [{ services: [UUID.service] }],
+        optionalServices: [UUID.service],
+      });
       info = null;
       settings = null;
       ui.title.textContent = device.name || 'Lokana';
@@ -522,14 +558,14 @@
       await tx.startNotifications();
       connectionGeneration++;
       receiveBuffer = [];
-      setReady(true);
       log(`BLE tersambung ke ${device.name || 'Lokana'}; notifikasi TX aktif.`);
 
-      const helloName = encoder.encode(`Lokana Web ${navigator.userAgent.includes('iPhone') ? 'iOS' : 'BLE'}`);
+      const helloName = encoder.encode(`Lokana Web ${isAppleMobile() ? 'iOS' : 'BLE'}`);
       const hello = makeWriter().u8(1).u8(4).u8(helloName.length).raw(helloName).done();
       const helloStatus = await send(TYPE.hello, hello);
       if (helloStatus !== 0) throw new Error(`HELLO ditolak: ${statusName(helloStatus)}.`);
       log('HELLO diterima. Sesi Lokana Link siap.');
+      setReady(true);
       setStatus(`Tersambung · ${device.name || 'Lokana'}`, true);
       await send(TYPE.timeSync, makeWriter().u32(Math.floor(Date.now() / 1000))
         .i16(-new Date().getTimezoneOffset()).done(), { ack: false });
@@ -542,9 +578,10 @@
         tx = null;
         setReady(false);
       }
-      setStatus(`Gagal tersambung: ${error.message}`);
+      const message = connectionErrorMessage(error);
+      setStatus(message);
       log(`Koneksi gagal: ${error.name || 'Error'}: ${error.message}`);
-      toast(`Tidak bisa menyambung: ${error.message}`);
+      toast(message);
     }
   }
 
@@ -1072,7 +1109,7 @@
   if (!window.isSecureContext) {
     setStatus('Halaman membutuhkan HTTPS atau localhost.');
     ui.connect.disabled = true;
-  } else if (!navigator.bluetooth) {
+  } else if (!hasWebBluetooth()) {
     setStatus('Web Bluetooth tidak tersedia. Android: Chrome · iPhone: Bluefy');
     ui.connect.disabled = true;
     log('Browser ini tidak mengekspos Web Bluetooth API.');
@@ -1080,5 +1117,6 @@
     setStatus('Siap · Lokana belum tersambung');
   }
 
+  if (ui.iosHelp) ui.iosHelp.hidden = !isAppleMobile();
   wireEvents();
 })();
