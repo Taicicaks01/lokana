@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a161e">
+  <meta name="description" content="Kontrol Lokana melalui Bluetooth LE dari browser.">
+  <title>Lokana Web — Kontrol BLE</title>
+  <link rel="stylesheet" href="lokana-web.css">
+  <script src="lokana-web.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="Lokana">
+      <span class="brand-mark">◉</span>
+      <span><strong>Lokana</strong><small>Web BLE</small></span>
+    </a>
+    <div class="connection">
+      <span id="connection-state" class="status-dot" aria-hidden="true"></span>
+      <span id="connection-label">Memeriksa dukungan browser…</span>
+      <button id="connect-button" class="button button-primary">Sambungkan</button>
+      <button id="disconnect-button" class="button button-quiet" disabled>Putuskan</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="device-card">
+      <div>
+        <p class="eyebrow">KONTROL LANGSUNG · EKSPERIMENTAL</p>
+        <h1 id="device-title">Lokana Web</h1>
+        <p id="device-summary" class="muted">Sambungkan Lokana lewat Bluetooth untuk mulai mengontrol.</p>
+      </div>
+      <div id="device-meta" class="device-meta">Belum tersambung</div>
+    </section>
+
+    <nav class="tabs" aria-label="Fitur Lokana">
+      <button class="tab active" id="tab-home" data-tab="home">Beranda</button>
+      <button class="tab" id="tab-text" data-tab="text">Teks</button>
+      <button class="tab" id="tab-image" data-tab="image">Gambar</button>
+      <button class="tab" id="tab-screen" data-tab="screen">Layar</button>
+      <button class="tab" id="tab-settings" data-tab="settings">Pengaturan</button>
+      <button class="tab" id="tab-update" data-tab="update">Pembaruan</button>
+    </nav>
+
+    <section class="pane active" id="pane-home" aria-labelledby="tab-home">
+      <div class="grid two">
+        <article class="panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">EKSPRESI</p><h2>Wajah Lokana</h2></div>
+            <label class="inline-field">Tahan
+              <select id="expression-hold">
+                <option value="0">Bawaan</option><option value="2000">2 dtk</option>
+                <option value="5000">5 dtk</option><option value="10000">10 dtk</option>
+              </select>
+            </label>
+          </div>
+          <div id="expressions" class="expression-grid"></div>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">AKSI CEPAT</p><h2>Panggil Lokana</h2>
+          <p class="muted">Bunyikan buzzer untuk menemukan Lokana. Sentuh tombol fisik untuk menghentikan.</p>
+          <div class="button-row">
+            <button id="find-keys-button" class="button button-primary" disabled>Cari kunci</button>
+            <label class="inline-field">Durasi
+              <select id="find-keys-duration">
+                <option value="15">15 dtk</option><option value="30" selected>30 dtk</option>
+                <option value="60">60 dtk</option><option value="120">120 dtk</option>
+              </select>
+            </label>
+          </div>
+          <hr>
+          <h3>Cari HP</h3>
+          <p class="muted">Jika Lokana memanggil, halaman dapat menampilkan notifikasi web saat terbuka. Ini bukan alarm latar seperti aplikasi native.</p>
+          <button id="find-phone-button" class="button button-secondary" disabled>Aktifkan notifikasi web</button>
+          <p id="find-phone-status" class="small muted"></p>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">DADU</p><h2>Lempar dadu</h2>
+          <div class="button-row">
+            <select id="dice-type" aria-label="Jenis dadu">
+              <option value="0">1d6</option><option value="1">2d6</option><option value="2">d4</option>
+              <option value="3">d8</option><option value="4">d10</option><option value="5">d12</option>
+              <option value="6">d20</option><option value="7">Koin</option>
+            </select>
+            <button id="roll-dice-button" class="button button-primary" disabled>Lempar</button>
+          </div>
+          <p id="dice-result" class="result-text">Hasil dadu tampil di sini.</p>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">REMOTE</p><h2>Tombol jarak jauh</h2>
+          <p class="muted">Meniru sentuhan tombol fisik Lokana.</p>
+          <div class="remote-grid">
+            <button class="button button-secondary remote" data-gesture="1" disabled>Tap</button>
+            <button class="button button-secondary remote" data-gesture="2" disabled>Double-tap</button>
+            <button class="button button-secondary remote" data-gesture="3" disabled>Triple-tap</button>
+            <button class="button button-secondary remote" data-gesture="4" disabled>Tahan</button>
+          </div>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">NAVIGASI MODUL</p><h2>Buka layar Lokana</h2>
+          <div class="button-row">
+            <select id="module-name" aria-label="Modul Lokana">
+              <option>Lokana</option><option>Jam</option><option>Dadu</option><option>Teks</option>
+              <option>Notif</option><option>Gambar</option><option>Info</option><option>Panduan</option>
+              <option>Tertinggal</option><option>Navigasi</option><option>Monitor</option><option>Visualizer</option>
+            </select>
+            <button id="open-module-button" class="button button-secondary" disabled>Buka modul</button>
+          </div>
+          <p class="small muted">Beberapa layar hanya bisa dibuka saat fiturnya aktif.</p>
+        </article>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-text">
+      <div class="grid two">
+        <article class="panel">
+          <p class="eyebrow">KIRIM TEKS</p><h2>Tampilkan atau simpan</h2>
+          <label class="field">Teks
+            <textarea id="text-content" maxlength="200" rows="4" placeholder="Tulis sesuatu untuk Lokana…"></textarea>
+          </label>
+          <div class="grid two compact">
+            <label class="field">Tampilan
+              <select id="text-style"><option value="0">Diam</option><option value="1">Berjalan</option><option value="2">Berkedip</option></select>
+            </label>
+            <label class="field">Font
+              <select id="text-font"><option value="0">Piksel</option><option value="1">Sans</option><option value="2">Sans Tebal</option><option value="3">Serif</option><option value="4">Mono Tebal</option></select>
+            </label>
+            <label class="field">Ukuran
+              <select id="text-size"><option value="0">Otomatis</option><option value="1">Kecil</option><option value="2">Sedang</option><option value="3">Besar</option></select>
+            </label>
+            <label class="field">Lama tampil
+              <select id="text-duration"><option value="0">Sampai disentuh</option><option value="5">5 dtk</option><option value="10">10 dtk</option><option value="30">30 dtk</option><option value="60">1 mnt</option></select>
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="send-text-button" class="button button-primary" disabled>Tampilkan sekarang</button>
+            <label class="inline-field">Simpan ke slot
+              <select id="text-slot"><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option><option value="6">Slot 6</option><option value="7">Slot 7</option><option value="8">Slot 8</option></select>
+            </label>
+            <button id="save-text-button" class="button button-secondary" disabled>Simpan</button>
+          </div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">SIMPANAN LOKANA</p><h2>Slot teks</h2></div>
+            <button id="refresh-text-slots" class="button button-quiet" disabled>Muat ulang</button>
+          </div>
+          <div id="text-slots" class="slot-list"><p class="muted">Sambungkan Lokana untuk membaca slot.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-image">
+      <div class="grid two">
+        <article class="panel">
+          <p class="eyebrow">GAMBAR 1-BIT</p><h2>Kirim gambar ke OLED</h2>
+          <p class="muted">Pilih gambar. Web akan mengubahnya menjadi hitam-putih, mempertahankan rasio, lalu menyesuaikannya ke layar Lokana.</p>
+          <label class="field">Berkas gambar
+            <input id="image-file" type="file" accept="image/*">
+          </label>
+          <div class="grid two compact">
+            <label class="field">Ambang hitam-putih
+              <input id="image-threshold" type="range" min="32" max="224" value="128">
+            </label>
+            <label class="field">Lama tampil
+              <select id="image-duration"><option value="0">Sampai disentuh</option><option value="5">5 dtk</option><option value="10">10 dtk</option><option value="30">30 dtk</option><option value="60">1 mnt</option></select>
+            </label>
+            <label class="field">Posisi X
+              <input id="image-x" type="number" min="-128" max="127" value="0">
+            </label>
+            <label class="field">Posisi Y
+              <input id="image-y" type="number" min="-64" max="63" value="0">
+            </label>
+          </div>
+          <div class="button-row">
+            <button id="send-image-button" class="button button-primary" disabled>Tampilkan gambar</button>
+            <label class="inline-field">Simpan ke slot
+              <select id="image-slot"><option value="1">Slot 1</option><option value="2">Slot 2</option><option value="3">Slot 3</option><option value="4">Slot 4</option><option value="5">Slot 5</option><option value="6">Slot 6</option><option value="7">Slot 7</option><option value="8">Slot 8</option></select>
+            </label>
+            <button id="save-image-button" class="button button-secondary" disabled>Simpan</button>
+          </div>
+          <progress id="image-progress" max="1" value="0" hidden></progress>
+        </article>
+        <article class="panel preview-panel">
+          <p class="eyebrow">PRATINJAU</p><h2>128 × 64</h2>
+          <canvas id="image-preview" width="128" height="64" aria-label="Pratinjau gambar OLED"></canvas>
+          <p id="image-details" class="small muted">Piksel OLED akan terlihat di sini.</p>
+          <div class="button-row">
+            <button id="refresh-image-slots" class="button button-quiet" disabled>Muat galeri</button>
+          </div>
+          <div id="image-slots" class="image-slot-list"><p class="muted">Slot gambar akan tampil di sini.</p></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-screen">
+      <div class="panel">
+        <div class="panel-heading">
+          <div><p class="eyebrow">SCREEN MIRROR</p><h2>Layar Lokana</h2></div>
+          <div class="button-row">
+            <button id="screen-start" class="button button-primary" disabled>Mulai mirror</button>
+            <button id="screen-capture" class="button button-secondary" disabled>Ambil frame</button>
+            <button id="screen-save" class="button button-secondary" disabled>Simpan PNG</button>
+            <button id="screen-stop" class="button button-quiet" disabled>Stop</button>
+          </div>
+        </div>
+        <div class="screen-wrap"><canvas id="screen-canvas" width="128" height="64"></canvas></div>
+        <p id="screen-status" class="small muted">Sambungkan Lokana lalu mulai mirror.</p>
+        <div class="remote-grid">
+          <button class="button button-secondary remote" data-gesture="1" disabled>Tap</button>
+          <button class="button button-secondary remote" data-gesture="2" disabled>Double-tap</button>
+          <button class="button button-secondary remote" data-gesture="3" disabled>Triple-tap</button>
+          <button class="button button-secondary remote" data-gesture="4" disabled>Tahan</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-settings">
+      <div class="grid two">
+        <article class="panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">PENGATURAN PERANGKAT</p><h2>Atur Lokana</h2></div>
+            <button id="read-settings" class="button button-quiet" disabled>Baca</button>
+          </div>
+          <label class="field">Kecerahan
+            <select id="setting-brightness"><option value="0">Redup</option><option value="1">Sedang</option><option value="2">Terang</option></select>
+          </label>
+          <label class="field">Layar mati otomatis
+            <select id="setting-timeout"><option value="15">15 detik</option><option value="30">30 detik</option><option value="60">1 menit</option><option value="300">5 menit</option><option value="0">Tidak pernah</option></select>
+          </label>
+          <label class="field">Gaya jam
+            <select id="setting-clock"><option value="0">Klasik</option><option value="1">Mata</option><option value="2">Kubus</option><option value="3">Kedip</option></select>
+          </label>
+          <label class="field">Nama Bluetooth
+            <input id="setting-name" type="text" maxlength="26" placeholder="Nama perangkat">
+          </label>
+          <label class="switch-field"><input id="setting-sound" type="checkbox"> Suara</label>
+          <label class="switch-field"><input id="setting-flip" type="checkbox"> Putar layar 180°</label>
+          <label class="switch-field"><input id="setting-guide" type="checkbox"> Panduan setelah menyala</label>
+          <label class="switch-field"><input id="setting-leave" type="checkbox"> Pengingat HP tertinggal (di Lokana)</label>
+          <label class="field">Popup notifikasi (detik)
+            <input id="setting-notif-popup" type="number" min="0" max="60" value="6">
+          </label>
+          <button id="save-settings" class="button button-primary" disabled>Simpan pengaturan</button>
+        </article>
+
+        <article class="panel">
+          <p class="eyebrow">FITUR TAMBAHAN</p><h2>Kirim manual</h2>
+          <p class="muted">Browser tidak dapat membaca notifikasi atau navigasi aplikasi lain. Anda masih bisa mengirim isi secara manual.</p>
+          <details>
+            <summary>Kirim notifikasi manual</summary>
+            <label class="field">Aplikasi<input id="manual-notif-app" maxlength="24" value="Web"></label>
+            <label class="field">Judul<input id="manual-notif-title" maxlength="48"></label>
+            <label class="field">Isi<input id="manual-notif-body" maxlength="160"></label>
+            <div class="button-row">
+              <button id="send-manual-notif" class="button button-secondary" disabled>Kirim</button>
+              <button id="clear-manual-notif" class="button button-quiet" disabled>Hapus</button>
+            </div>
+          </details>
+          <details>
+            <summary>Kirim arah navigasi manual</summary>
+            <label class="field">Instruksi<input id="nav-instruction" maxlength="63" placeholder="Belok kiri"></label>
+            <label class="field">Jalan<input id="nav-street" maxlength="63"></label>
+            <label class="field">Jarak (meter)<input id="nav-distance" type="number" min="0" value="200"></label>
+            <label class="field">Tiba (teks)<input id="nav-eta" maxlength="15" placeholder="Tiba 14.30"></label>
+            <div class="button-row">
+              <button id="send-manual-nav" class="button button-secondary" disabled>Kirim navigasi</button>
+              <button id="stop-manual-nav" class="button button-quiet" disabled>Selesai</button>
+            </div>
+          </details>
+          <div class="notice">
+            <strong>Yang tetap perlu aplikasi native</strong>
+            <ul>
+              <li>Meneruskan notifikasi, panggilan, dan navigasi Google Maps otomatis.</li>
+              <li>Alarm Cari HP/pengingat yang andal saat browser ditutup atau berjalan di latar.</li>
+              <li>Pembacaan sensor PC/HP dan visualizer audio sistem.</li>
+            </ul>
+            <p>Browser juga tidak dapat berbagi satu sambungan BLE dengan aplikasi native secara andal. Putuskan aplikasi lain sebelum menyambungkan.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-update">
+      <div class="panel narrow">
+        <p class="eyebrow">OTA VIA BLE</p><h2>Pembaruan firmware</h2>
+        <p class="muted">Pilih berkas <code>lokana-os-*.bin</code> dari GitHub Releases. Jangan matikan Lokana atau menutup halaman selama proses.</p>
+        <label class="field">Berkas firmware
+          <input id="firmware-file" type="file" accept=".bin,application/octet-stream">
+        </label>
+        <p id="firmware-info" class="small muted">Pilih berkas untuk memeriksa versi dan ukuran.</p>
+        <button id="install-firmware" class="button button-primary" disabled>Pasang firmware</button>
+        <progress id="firmware-progress" max="1" value="0" hidden></progress>
+        <p id="firmware-status" class="small muted"></p>
+        <div class="notice warning">Pastikan berkas berasal dari rilis resmi Lokana. OTA menggunakan komunikasi terenkripsi BLE dan firmware memeriksa SHA-256, tetapi proses tetap berisiko jika perangkat kehilangan daya.</div>
+      </div>
+    </section>
+
+    <section class="pane" id="pane-log">
+      <div class="panel">
+        <div class="panel-heading"><div><p class="eyebrow">DIAGNOSTIK</p><h2>Log komunikasi</h2></div><button id="clear-log" class="button button-quiet">Bersihkan</button></div>
+        <pre id="log" class="log"></pre>
+      </div>
+    </section>
+
+    <footer>
+      <p>Web BLE memerlukan HTTPS dan izin eksplisit saat menyambungkan. Android: Chrome. iPhone: Bluefy (Safari tidak mendukung Web Bluetooth).</p>
+      <button class="text-button" data-tab="log">Buka log</button>
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
